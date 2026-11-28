@@ -66,34 +66,45 @@
 
 ## 📱 App Screenshots
 
-<div align="center">
+
+<h2 align="center">📱 SADI QR — MORE APP SCREENSHOTS</h2>
+<p align="center">Explore more features of Sadi QR.</p>
 
 <table>
-<tr>
+  <tr>
+    <td align="center">
+      <img src="https://github.com/user-attachments/assets/1690a4ea-69b3-415c-bf5a-34303e7f2038" width="140" alt="Sadi QR Screenshot 4">
+      <br><b>04. App Screen</b>
+    </td>
+    <td align="center">
+      <img src="https://github.com/user-attachments/assets/839398fd-20eb-425e-b0c4-990dc11ed5bc" width="140" alt="Sadi QR Screenshot 5">
+      <br><b>05. App Screen</b>
+    </td>
+    <td align="center">
+      <img src="https://github.com/user-attachments/assets/81e945ab-14a9-4248-a2f5-c9698200a78b" width="140" alt="Sadi QR Screenshot 6">
+      <br><b>06. App Screen</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="https://github.com/user-attachments/assets/4b154d09-85cd-4fef-bef9-4f64136ff1dc" width="140" alt="Sadi QR Screenshot 7">
+      <br><b>07. App Screen</b>
+    </td>
+    <td align="center">
+      <img src="https://github.com/user-attachments/assets/30b84d1e-c357-4aaa-8080-192e5d922448" width="140" alt="Sadi QR Screenshot 8">
+      <br><b>08. App Screen</b>
+    </td>
+    <td align="center">
+      <img src="https://github.com/user-attachments/assets/1599e638-3c13-4b7b-b572-c8a45ecfabd5" width="140" alt="Sadi QR Screenshot 9">
+      <br><b>09. App Screen</b>
+    </td>
+  </tr>
+</table>
 
-<td align="center" width="20%">
-<img src="https://github.com/user-attachments/assets/f2d17e7b-1627-4778-b2db-94eb474842ad" width="180">
-<br><br>
-<b>📖 Quran</b>
-</td>
+<p align="center">
+  <b>SADI QR — Smart Scanning Experience</b>
+</p>
 
-<td align="center" width="20%">
-<img src="https://github.com/user-attachments/assets/f4b42a8d-4ace-4abc-9b6e-55bb54037009" width="180">
-<br><br>
-<b>📚 Hadith</b>
-</td>
-
-<td align="center" width="20%">
-<img src="https://github.com/user-attachments/assets/b79d78af-9964-45fe-aedd-e9d2ba8e4b58" width="180">
-<br><br>
-<b>🤲 Duas</b>
-</td>
-
-<td align="center" width="20%">
-<img src="https://github.com/user-attachments/assets/1eb317ff-3b36-4783-8889-50826882d601" width="180">
-<br><br>
-<b>🕌 Islamic Guidance</b>
-</td>
 
 <td align="center" width="20%">
 <img src="https://github.com/user-attachments/assets/30261a14-9188-48fb-b80b-f5152c4a8a0a" width="180">
