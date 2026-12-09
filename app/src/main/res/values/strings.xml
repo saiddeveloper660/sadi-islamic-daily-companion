@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">সাদি</string>
+    <string name="widget_small_label">সাদি তারিখ (ছোট)</string>
+    <string name="widget_small_description">ইংরেজি, বাংলা ও হিজরি তারিখ এবং বার সংক্ষেপে দেখায়</string>
+    <string name="widget_medium_label">সাদি ইসলামিক ক্যালেন্ডার (মাঝারি)</string>
+    <string name="widget_medium_description">তিনটি ক্যালেন্ডারের সম্পূর্ণ তারিখ, বার এবং আজকের নামাজের সারসংক্ষেপ</string>
+</resources>
