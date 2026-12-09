@@ -73,14 +73,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,7 +90,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.auth.UserProfileRepository
 import com.example.data.backup.BackupResult
 import com.example.data.backup.RestorePreviewResult
 import com.example.data.backup.RestoreStrategy
@@ -106,7 +99,6 @@ import com.example.data.security.SecurityUtil
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.graphics.Color
 import com.example.data.preferences.UserPreferences
-import com.example.ui.components.AccountProfileCard
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlossyButton
 import com.example.ui.components.GlossyTonalButton
@@ -117,11 +109,7 @@ import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.util.BanglaUtil
 import com.example.ui.util.LocationHelper
 import com.example.ui.util.PrayerTimeUtil
-import com.example.ui.viewmodels.AuthSessionViewModel
 import com.example.ui.viewmodels.MainViewModel
-import com.example.ui.viewmodels.UserProfileViewModel
-import com.google.firebase.firestore.FirebaseFirestore
-import com.saiddeveloper660.sadi.R
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -133,13 +121,10 @@ fun SettingsScreen(
     mainViewModel: MainViewModel,
     onNavigateBack: () -> Unit,
     onNavigateToDeveloperGift: () -> Unit,
-    authViewModel: AuthSessionViewModel? = null,
-    onNavigateToAccount: (() -> Unit)? = null,
     showTopBar: Boolean = true,
     canNavigateBack: Boolean = true,
     topTitle: String = "সেটিংস ও নিরাপত্তা",
     onNotificationsClick: (() -> Unit)? = null,
-    showAuthSectionInMainList: Boolean = true,
     topExtraItems: (LazyListScope.() -> Unit)? = null,
     bottomExtraItems: (LazyListScope.() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -278,21 +263,8 @@ fun SettingsScreen(
                 topExtraItems()
             }
 
-            if (showAuthSectionInMainList && authViewModel != null) {
-                item(key = "settings_google_account") {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    GoogleSignInAccountSection(
-                        authViewModel = authViewModel,
-                        useBangla = useBangla,
-                        onNavigateToAccount = onNavigateToAccount
-                    )
-                }
-            }
-
             item {
-                if (!showAuthSectionInMainList || authViewModel == null) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                }
+                Spacer(modifier = Modifier.height(2.dp))
                 // Theme & Appearance section
                 Text(
                     text = strings.appearanceSectionTitle,
@@ -2011,69 +1983,3 @@ fun SettingsScreen(
     }
 }
 
-@Composable
-fun GoogleSignInAccountSection(
-    authViewModel: AuthSessionViewModel,
-    useBangla: Boolean,
-    onNavigateToAccount: (() -> Unit)? = null
-) {
-    val context = LocalContext.current
-    val sessionState by authViewModel.sessionState.collectAsStateWithLifecycle()
-    Text(
-        text = "অ্যাকাউন্ট ও প্রোফাইল (Google Sign-In)",
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
-    )
-    val signedInUser = sessionState.currentUser
-    if (signedInUser == null) {
-        AccountProfileCard(
-            sessionState = sessionState,
-            useBanglaNumerals = useBangla,
-            onSignInClick = { authViewModel.startGoogleSignIn(context) },
-            onSignOutConfirmed = { authViewModel.signOut(context) },
-            onOpenAccountDetails = onNavigateToAccount
-        )
-    } else {
-        val uid = signedInUser.uid
-        key(uid) {
-            val profileViewModel: UserProfileViewModel = viewModel(
-                key = uid,
-                factory = viewModelFactory {
-                    initializer {
-                        val app = checkNotNull(this[APPLICATION_KEY]) {
-                            "APPLICATION_KEY missing from CreationExtras"
-                        }
-                        val databaseId = app.getString(R.string.firestore_database_id)
-                        val db = FirebaseFirestore.getInstance(databaseId)
-                        UserProfileViewModel(
-                            repository = UserProfileRepository(db),
-                            currentUserId = uid
-                        )
-                    }
-                }
-            )
-            LaunchedEffect(uid) {
-                profileViewModel.syncProfileIfNeeded(signedInUser)
-            }
-            val profileState by profileViewModel.profileState.collectAsStateWithLifecycle()
-            val isSyncing by profileViewModel.isSyncing.collectAsStateWithLifecycle()
-            val syncMessage by profileViewModel.syncMessage.collectAsStateWithLifecycle()
-            val syncError by profileViewModel.syncError.collectAsStateWithLifecycle()
-
-            AccountProfileCard(
-                sessionState = sessionState,
-                useBanglaNumerals = useBangla,
-                onSignInClick = { authViewModel.startGoogleSignIn(context) },
-                onSignOutConfirmed = { authViewModel.signOut(context) },
-                profileState = profileState,
-                isSyncingProfile = isSyncing,
-                syncMessage = syncMessage,
-                syncError = syncError,
-                onRetrySyncClick = { profileViewModel.syncProfileIfNeeded(signedInUser, force = true) },
-                onOpenAccountDetails = onNavigateToAccount
-            )
-        }
-    }
-}

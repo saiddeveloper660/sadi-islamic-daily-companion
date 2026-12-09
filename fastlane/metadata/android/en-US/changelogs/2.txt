@@ -1,0 +1,1 @@
+First release for F-Droid. Offline prayer tracking, qada ledger, tasbih, diary and reports; no account needed.

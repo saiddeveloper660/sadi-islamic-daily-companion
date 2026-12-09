@@ -92,7 +92,6 @@ import com.example.ui.components.SadiTopAppBar
 import com.example.ui.components.UserProfileAvatar
 import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.i18n.SadiStrings
-import com.example.ui.screens.settings.GoogleSignInAccountSection
 import com.example.ui.screens.settings.SettingsScreen
 import com.example.ui.theme.GoldBase
 import com.example.ui.theme.GoldContainer
@@ -103,7 +102,6 @@ import com.example.ui.theme.StatusQadaLight
 import com.example.ui.util.BanglaUtil
 import com.example.ui.util.WorshipRatingCalculator
 import com.example.ui.util.WorshipRatingSummary
-import com.example.ui.viewmodels.AuthSessionViewModel
 import com.example.ui.viewmodels.MainViewModel
 import com.example.ui.viewmodels.ReportsViewModel
 import kotlinx.coroutines.launch
@@ -120,10 +118,8 @@ private const val DEVELOPER_GITHUB_URL = "https://github.com/saiddeveloper660"
 @Composable
 fun ProfileScreen(
     mainViewModel: MainViewModel,
-    authViewModel: AuthSessionViewModel,
     reportsViewModel: ReportsViewModel,
     onNavigateToDeveloperGift: () -> Unit,
-    onNavigateToAccount: () -> Unit,
     onNavigateToNotifications: () -> Unit,
     userPhotoUrl: String? = null,
     userDisplayName: String? = null,
@@ -221,10 +217,7 @@ fun ProfileScreen(
             mainViewModel = mainViewModel,
             onNavigateBack = {},
             onNavigateToDeveloperGift = onNavigateToDeveloperGift,
-            authViewModel = authViewModel,
-            onNavigateToAccount = onNavigateToAccount,
             showTopBar = false,
-            showAuthSectionInMainList = false,
             topExtraItems = {
                 // 1. Worship & Practice Rating (with User Header inside) at the very top of Profile,
                 //    followed immediately by Theme -> Dark Mode -> Language -> Location -> etc.
@@ -440,14 +433,6 @@ fun ProfileScreen(
                     }
                 }
 
-                // Bottom section 3: Google Sign-In Account Card
-                item(key = "settings_google_account") {
-                    GoogleSignInAccountSection(
-                        authViewModel = authViewModel,
-                        useBangla = useBangla,
-                        onNavigateToAccount = onNavigateToAccount
-                    )
-                }
             }
         )
     }

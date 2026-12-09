@@ -437,16 +437,13 @@ class SadiExpansionTest {
         composeTestRule.onNodeWithTag("setting_refresh_location_btn").assertIsDisplayed()
         composeTestRule.onNodeWithTag("setting_city_picker_btn").assertIsDisplayed()
 
-        // Developer, App Share, and Google Sign-In are at the bottom of Profile
+        // Developer and App Share are at the bottom of Profile
         composeTestRule.onNodeWithTag("settings_lazy_list")
             .performScrollToNode(hasTestTag("profile_developer_card"))
         composeTestRule.onNodeWithTag("profile_developer_card").assertIsDisplayed()
         composeTestRule.onNodeWithTag("settings_lazy_list")
             .performScrollToNode(hasTestTag("profile_app_share_card"))
         composeTestRule.onNodeWithTag("profile_app_share_card").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("settings_lazy_list")
-            .performScrollToNode(hasTestTag("google_sign_in_button"))
-        composeTestRule.onNodeWithTag("google_sign_in_button").assertIsDisplayed()
     }
 
     @Test

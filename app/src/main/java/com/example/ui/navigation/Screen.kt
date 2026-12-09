@@ -1,7 +1,6 @@
 package com.example.ui.navigation
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Book
@@ -145,13 +144,6 @@ sealed class Screen(
     ) {
         fun createRoute(filter: String) = "prayer_history_detail/$filter"
     }
-
-    object Account : Screen(
-        route = "account",
-        title = "অ্যাকাউন্ট",
-        selectedIcon = Icons.Filled.AccountCircle,
-        unselectedIcon = Icons.Filled.AccountCircle
-    )
 
     object Qibla : Screen(
         route = "qibla",
