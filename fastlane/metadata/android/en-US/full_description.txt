@@ -1,0 +1,22 @@
+Sadi is a Bengali prayer tracker and Islamic companion. It helps you keep a personal record of the five daily prayers, missed (qada) prayers, dhikr counting, and a daily diary, with clear reports of your own progress. No account or sign-in is needed, and your records stay on your device.
+
+Home dashboard
+The home screen shows the Bengali date, a greeting, the status and progress of today's five prayers, a qada alert, quick tasbih counting, and a shortcut to your diary.
+
+Five daily prayer tracker
+Track Fajr, Dhuhr, Asr, Maghrib, and Isha, each marked as prayed on time, prayed as qada, missed, or unmarked. Unmarked prayers are never counted as missed automatically. Move through days with the calendar, and add an optional personal note to a prayer.
+
+Qada ledger
+Every missed prayer is kept with its original date and prayer name. When a qada prayer is made up, the record keeps the completion date and time without erasing the original history. See separate counts for remaining and completed qada, add past qada prayers manually, and revert a qada entry marked complete by mistake. Sadi is a personal record-keeping tool; it is not a source of fatwa or religious authority.
+
+Digital tasbih
+Count preset dhikr or add your own, with targets of 33, 100, a custom number, or unlimited counting. Counting stops at the target, with undo for a mistaken tap, a confirmation before reset, haptic and sound toggles, and a history of completed sessions.
+
+Personal diary
+Write a daily entry with a mood rating and a routine good-deed checklist, and search past entries by any word. Diary entries are private to your device.
+
+Reports
+Filter reports by today, this week, this month, or all time, with exact counts for prayers on time, qada prayed, remaining qada, and unmarked prayers. When there is no data, the app says so instead of showing a misleading 0%. Export all of your data as a CSV file for backup.
+
+Privacy and security
+Protect the app with a 4-digit PIN. No login is required, and there is no tracker or third-party analytics.
