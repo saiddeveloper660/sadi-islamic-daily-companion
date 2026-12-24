@@ -15,11 +15,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Build release APK
+      - name: Build and sign release APK
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleRelease --stacktrace
-          cp app/build/outputs/apk/release/app-release.apk sadi-islamic-daily-companion-v1.0.apk
+          ls -lh app/build/outputs/apk/release/
+          UNSIGNED=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          keytool -genkeypair -v -keystore /tmp/sadi-release.jks -alias sadi -keyalg RSA -keysize 2048 -validity 10000 -storepass sadi-release-pass -keypass sadi-release-pass -dname 'CN=Sadi Developer, OU=Sadi, O=Said Developer, L=Dhaka, C=BD'
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BUILD_TOOLS/zipalign -f -p 4 $UNSIGNED /tmp/sadi-aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks /tmp/sadi-release.jks --ks-pass pass:sadi-release-pass --key-pass pass:sadi-release-pass --out sadi-islamic-daily-companion-v1.0.apk /tmp/sadi-aligned.apk
+          $BUILD_TOOLS/apksigner verify --verbose sadi-islamic-daily-companion-v1.0.apk
           ls -lh sadi-islamic-daily-companion-v1.0.apk
       - uses: actions/upload-artifact@v4
         with:
