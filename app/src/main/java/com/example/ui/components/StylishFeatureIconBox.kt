@@ -194,32 +194,46 @@ fun GoldenMarkBadge(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val sweepAngle = rememberEdgeLightSweepAngle(durationMillis = 3600, animate = true)
+    val transition = rememberInfiniteTransition(label = "golden_badge_sweep")
+    val sweepAngleState = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "sweep_angle"
+    )
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = Emerald900.copy(alpha = 0.94f),
-        shadowElevation = 4.dp,
+        shape = RoundedCornerShape(16.dp),
+        color = Emerald900.copy(alpha = 0.88f),
+        shadowElevation = 2.dp,
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .drawWithContent {
-                drawContent()
-                val cr = 14.dp.toPx()
-                rotate(degrees = sweepAngle, pivot = center) {
-                    drawRoundRect(
-                        brush = Brush.sweepGradient(
-                            colors = listOf(
-                                GoldBase.copy(alpha = 0.3f),
-                                GoldLight,
-                                Color.White.copy(alpha = 0.95f),
-                                GoldBase,
-                                GoldBase.copy(alpha = 0.3f)
-                            ),
-                            center = center
-                        ),
-                        cornerRadius = CornerRadius(cr, cr),
-                        style = Stroke(width = 1.6.dp.toPx())
-                    )
+            .drawWithCache {
+                val cr = 16.dp.toPx()
+                val strokeWidthPx = 1.6.dp.toPx()
+                val pivotOffset = Offset(size.width / 2f, size.height / 2f)
+                val sweepBrush = Brush.sweepGradient(
+                    colors = listOf(
+                        GoldBase.copy(alpha = 0.3f),
+                        GoldLight,
+                        Color.White.copy(alpha = 0.95f),
+                        GoldBase,
+                        GoldBase.copy(alpha = 0.3f)
+                    ),
+                    center = pivotOffset
+                )
+                onDrawWithContent {
+                    drawContent()
+                    rotate(degrees = sweepAngleState.value, pivot = pivotOffset) {
+                        drawRoundRect(
+                            brush = sweepBrush,
+                            cornerRadius = CornerRadius(cr, cr),
+                            style = Stroke(width = strokeWidthPx)
+                        )
+                    }
                 }
             }
     ) {

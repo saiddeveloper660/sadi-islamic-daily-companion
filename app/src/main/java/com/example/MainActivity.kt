@@ -5,6 +5,7 @@ import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -17,22 +18,27 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.data.auth.UserProfileRepository
 import com.example.data.repository.PrayerHistoryFilter
 import com.example.ui.components.SadiAmbientGlassBackdrop
 import com.example.ui.components.SadiBottomNav
@@ -42,6 +48,7 @@ import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.i18n.SadiStrings
 import com.example.ui.navigation.BottomNavItems
 import com.example.ui.navigation.Screen
+import com.example.ui.screens.account.AccountScreen
 import com.example.ui.screens.diary.DiaryEditScreen
 import com.example.ui.screens.diary.DiaryScreen
 import com.example.ui.screens.features.AllFeaturesScreen
@@ -68,12 +75,25 @@ import com.example.ui.screens.stats.PrayerHistoryDetailScreen
 import com.example.ui.screens.stats.PrayerStatsDashboardScreen
 import com.example.ui.screens.tasbih.TasbihScreen
 import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.viewmodels.AuthSessionViewModel
 import com.example.ui.viewmodels.DiaryViewModel
 import com.example.ui.viewmodels.MainViewModel
 import com.example.ui.viewmodels.PrayerViewModel
 import com.example.ui.viewmodels.QadaViewModel
 import com.example.ui.viewmodels.ReportsViewModel
 import com.example.ui.viewmodels.TasbihViewModel
+import com.example.ui.viewmodels.UserProfileViewModel
+import com.google.firebase.firestore.FirebaseFirestore
+import com.saiddeveloper660.sadi.R
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+private data class RootShellConfig(
+    val appLanguage: String = "bn",
+    val appTheme: String = "EMERALD_CLASSIC",
+    val darkModeOption: String = "SYSTEM",
+    val isAppLockEnabled: Boolean = false
+)
 
 class MainActivity : FragmentActivity() {
     private var lastBackgroundTimestamp: Long = 0L
@@ -86,24 +106,36 @@ class MainActivity : FragmentActivity() {
             val mainViewModel: MainViewModel = viewModel()
             mainViewModelInstance = mainViewModel
             val isLocked by mainViewModel.isLocked.collectAsStateWithLifecycle()
-            val prefs by mainViewModel.userPreferences.collectAsStateWithLifecycle()
+            val shellConfigFlow = remember(mainViewModel) {
+                mainViewModel.userPreferences
+                    .map {
+                        RootShellConfig(
+                            appLanguage = it.appLanguage,
+                            appTheme = it.appTheme,
+                            darkModeOption = it.darkModeOption,
+                            isAppLockEnabled = it.isAppLockEnabled
+                        )
+                    }
+                    .distinctUntilChanged()
+            }
+            val shellConfig by shellConfigFlow.collectAsStateWithLifecycle(initialValue = RootShellConfig())
 
-            val currentLang = AppLanguage.fromCode(prefs.appLanguage)
-            val appStrings = SadiStrings.forLanguage(prefs.appLanguage)
+            val currentLang = AppLanguage.fromCode(shellConfig.appLanguage)
+            val appStrings = SadiStrings.forLanguage(shellConfig.appLanguage)
             val layoutDirection = if (currentLang.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
             MyApplicationTheme(
-                themeName = prefs.appTheme,
-                darkModeOption = prefs.darkModeOption
+                themeName = shellConfig.appTheme,
+                darkModeOption = shellConfig.darkModeOption
             ) {
                 CompositionLocalProvider(
                     LocalAppStrings provides appStrings,
                     LocalLayoutDirection provides layoutDirection
                 ) {
                     // Protect sensitive records and diary in recent apps switcher when app lock is active
-                    LaunchedEffect(isLocked, prefs.isAppLockEnabled) {
+                    LaunchedEffect(isLocked, shellConfig.isAppLockEnabled) {
                         try {
-                            if (prefs.isAppLockEnabled) {
+                            if (shellConfig.isAppLockEnabled) {
                                 window.setFlags(
                                     WindowManager.LayoutParams.FLAG_SECURE,
                                     WindowManager.LayoutParams.FLAG_SECURE
@@ -155,14 +187,55 @@ fun SadiApp(mainViewModel: MainViewModel) {
         val tasbihViewModel: TasbihViewModel = viewModel()
         val diaryViewModel: DiaryViewModel = viewModel()
         val reportsViewModel: ReportsViewModel = viewModel()
-        val prefs by mainViewModel.userPreferences.collectAsStateWithLifecycle()
+        val authViewModel: AuthSessionViewModel = viewModel()
 
-        LaunchedEffect(prefs.autoLocationEnabled) {
-            if (prefs.autoLocationEnabled) {
+        val sessionState by authViewModel.sessionState.collectAsStateWithLifecycle()
+        val autoLocationFlow = remember(mainViewModel) {
+            mainViewModel.userPreferences
+                .map { it.autoLocationEnabled }
+                .distinctUntilChanged()
+        }
+        val autoLocationEnabled by autoLocationFlow.collectAsStateWithLifecycle(initialValue = false)
+        val signedInUser = sessionState.currentUser
+
+        LaunchedEffect(Unit) {
+            authViewModel.tryStartupAutoSignIn(context)
+        }
+
+        LaunchedEffect(autoLocationEnabled) {
+            if (autoLocationEnabled) {
                 mainViewModel.syncAutoLocationIfPermitted(context)
             }
         }
 
+        if (signedInUser != null) {
+            val uid = signedInUser.uid
+            key(uid) {
+                val profileViewModel: UserProfileViewModel = viewModel(
+                    key = uid,
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY]) {
+                                "APPLICATION_KEY missing from CreationExtras"
+                            }
+                            val databaseId = app.getString(R.string.firestore_database_id)
+                            val db = FirebaseFirestore.getInstance(databaseId)
+                            UserProfileViewModel(
+                                repository = UserProfileRepository(db),
+                                currentUserId = uid
+                            )
+                        }
+                    }
+                )
+                LaunchedEffect(uid) {
+                    profileViewModel.syncProfileIfNeeded(signedInUser)
+                }
+            }
+        }
+
+        val isSignedIn = signedInUser != null
+        val userPhotoUrl = signedInUser?.photoUrl?.toString()
+        val userDisplayName = signedInUser?.displayName
 
         val showBottomBar = BottomNavItems.any { it.route == currentRoute }
 
@@ -195,22 +268,22 @@ fun SadiApp(mainViewModel: MainViewModel) {
                         startDestination = Screen.Home.route,
                         modifier = Modifier.padding(innerPadding),
                 enterTransition = {
-                    fadeIn(animationSpec = tween(260)) + slideIntoContainer(
+                    fadeIn(animationSpec = tween(160)) + slideIntoContainer(
                         AnimatedContentTransitionScope.SlideDirection.Start,
-                        animationSpec = tween(260)
+                        animationSpec = tween(190, easing = FastOutSlowInEasing)
                     )
                 },
                 exitTransition = {
-                    fadeOut(animationSpec = tween(220))
+                    fadeOut(animationSpec = tween(140))
                 },
                 popEnterTransition = {
-                    fadeIn(animationSpec = tween(260)) + slideIntoContainer(
+                    fadeIn(animationSpec = tween(160)) + slideIntoContainer(
                         AnimatedContentTransitionScope.SlideDirection.End,
-                        animationSpec = tween(260)
+                        animationSpec = tween(190, easing = FastOutSlowInEasing)
                     )
                 },
                 popExitTransition = {
-                    fadeOut(animationSpec = tween(220))
+                    fadeOut(animationSpec = tween(140))
                 }
             ) {
                 composable(Screen.Home.route) {
@@ -245,6 +318,8 @@ fun SadiApp(mainViewModel: MainViewModel) {
                                 restoreState = true
                             }
                         },
+                        userPhotoUrl = userPhotoUrl,
+                        userDisplayName = userDisplayName
                     )
                 }
 
@@ -253,6 +328,10 @@ fun SadiApp(mainViewModel: MainViewModel) {
                         prayerViewModel = prayerViewModel,
                         mainViewModel = mainViewModel,
                         onNavigateToNotifications = { navController.navigate(Screen.NotificationsFeed.route) },
+                        onNavigateToAccount = { navController.navigate(Screen.Account.route) },
+                        isSignedIn = isSignedIn,
+                        userPhotoUrl = userPhotoUrl,
+                        userDisplayName = userDisplayName
                     )
                 }
 
@@ -279,9 +358,13 @@ fun SadiApp(mainViewModel: MainViewModel) {
                 composable(Screen.Profile.route) {
                     ProfileScreen(
                         mainViewModel = mainViewModel,
+                        authViewModel = authViewModel,
                         reportsViewModel = reportsViewModel,
                         onNavigateToDeveloperGift = { navController.navigate(Screen.DeveloperGift.route) },
+                        onNavigateToAccount = { navController.navigate(Screen.Account.route) },
                         onNavigateToNotifications = { navController.navigate(Screen.NotificationsFeed.route) },
+                        userPhotoUrl = userPhotoUrl,
+                        userDisplayName = userDisplayName
                     )
                 }
 
@@ -292,6 +375,10 @@ fun SadiApp(mainViewModel: MainViewModel) {
                         onNavigateToNotifications = { navController.navigate(Screen.NotificationsFeed.route) },
                         canNavigateBack = true,
                         onNavigateBack = { navController.popBackStack() },
+                        onNavigateToAccount = { navController.navigate(Screen.Account.route) },
+                        isSignedIn = isSignedIn,
+                        userPhotoUrl = userPhotoUrl,
+                        userDisplayName = userDisplayName
                     )
                 }
 
@@ -305,6 +392,10 @@ fun SadiApp(mainViewModel: MainViewModel) {
                         onNavigateToNotifications = { navController.navigate(Screen.NotificationsFeed.route) },
                         canNavigateBack = true,
                         onNavigateBack = { navController.popBackStack() },
+                        onNavigateToAccount = { navController.navigate(Screen.Account.route) },
+                        isSignedIn = isSignedIn,
+                        userPhotoUrl = userPhotoUrl,
+                        userDisplayName = userDisplayName
                     )
                 }
 
@@ -316,6 +407,10 @@ fun SadiApp(mainViewModel: MainViewModel) {
                         onNavigateToNotifications = { navController.navigate(Screen.NotificationsFeed.route) },
                         canNavigateBack = true,
                         onNavigateBack = { navController.popBackStack() },
+                        onNavigateToAccount = { navController.navigate(Screen.Account.route) },
+                        isSignedIn = isSignedIn,
+                        userPhotoUrl = userPhotoUrl,
+                        userDisplayName = userDisplayName
                     )
                 }
 
@@ -434,6 +529,16 @@ fun SadiApp(mainViewModel: MainViewModel) {
                         mainViewModel = mainViewModel,
                         onNavigateBack = { navController.popBackStack() },
                         onNavigateToDeveloperGift = { navController.navigate(Screen.DeveloperGift.route) },
+                        authViewModel = authViewModel,
+                        onNavigateToAccount = { navController.navigate(Screen.Account.route) }
+                    )
+                }
+
+                composable(Screen.Account.route) {
+                    AccountScreen(
+                        authViewModel = authViewModel,
+                        mainViewModel = mainViewModel,
+                        onNavigateBack = { navController.popBackStack() }
                     )
                 }
 

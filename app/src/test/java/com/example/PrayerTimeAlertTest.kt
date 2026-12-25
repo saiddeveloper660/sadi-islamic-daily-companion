@@ -5,6 +5,7 @@ import android.app.AlarmManager
 import android.app.Application
 import android.app.NotificationManager
 import android.content.Context
+import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -23,6 +24,7 @@ import com.example.notifications.NotificationHelper
 import com.example.notifications.PrayerAlarmPlayer
 import com.example.notifications.PrayerAlertReceiver
 import com.example.notifications.PrayerTimeAlertScheduler
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -54,7 +56,8 @@ class PrayerTimeAlertTest {
         context = ApplicationProvider.getApplicationContext()
         Shadows.shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         PrayerAlarmPlayer.stopAlarm(context)
-        runBlocking {
+        composeTestRule.waitForIdle()
+        runBlocking(Dispatchers.IO) {
             AppDatabase.getDatabase(context).prayerDao().clearAll()
             val repo = UserPreferencesRepository(context)
             repo.setPrayerTimeAlertEnabled(false)
@@ -68,7 +71,8 @@ class PrayerTimeAlertTest {
     @After
     fun tearDown() {
         PrayerAlarmPlayer.stopAlarm(context)
-        runBlocking {
+        composeTestRule.waitForIdle()
+        runBlocking(Dispatchers.IO) {
             AppDatabase.getDatabase(context).prayerDao().clearAll()
             val repo = UserPreferencesRepository(context)
             repo.setPrayerTimeAlertEnabled(false)
@@ -220,8 +224,10 @@ class PrayerTimeAlertTest {
             .assertIsDisplayed()
             .performClick()
 
+        composeTestRule.waitForIdle()
         composeTestRule.waitUntil(timeoutMillis = 3_000L) {
-            runBlocking {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            runBlocking(Dispatchers.IO) {
                 UserPreferencesRepository(context).userPreferencesFlow.first().prayerTimeAlertEnabled
             }
         }
@@ -305,9 +311,11 @@ class PrayerTimeAlertTest {
         composeTestRule.onNodeWithTag("nav_item_prayers").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("prayers_alarm_button").assertIsDisplayed().performClick()
+        composeTestRule.waitForIdle()
 
         composeTestRule.waitUntil(timeoutMillis = 3_000L) {
-            runBlocking {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            runBlocking(Dispatchers.IO) {
                 UserPreferencesRepository(context).userPreferencesFlow.first().prayerAlarmEnabled
             }
         }
@@ -324,9 +332,11 @@ class PrayerTimeAlertTest {
             .performScrollTo()
             .assertIsDisplayed()
             .performClick()
+        composeTestRule.waitForIdle()
 
         composeTestRule.waitUntil(timeoutMillis = 3_000L) {
-            runBlocking {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            runBlocking(Dispatchers.IO) {
                 !UserPreferencesRepository(context).userPreferencesFlow.first().prayerAlarmEnabled
             }
         }

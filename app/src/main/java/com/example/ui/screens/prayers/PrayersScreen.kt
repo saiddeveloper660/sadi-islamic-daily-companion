@@ -203,7 +203,8 @@ fun PrayersScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 16.dp)
+                .testTag("prayers_lazy_list"),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
@@ -221,9 +222,9 @@ fun PrayersScreen(
             item {
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(18.dp),
                     tintColor = lerp(scheme.surface, scheme.primary, if (isDark) 0.14f else 0.06f),
-                    shadowElevation = 3.dp
+                    shadowElevation = 0.dp
                 ) {
                     Row(
                         modifier = Modifier
@@ -322,14 +323,14 @@ fun PrayersScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("prayers_alarm_card"),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(18.dp),
                     tintColor = if (prefs.prayerAlarmEnabled) {
                         lerp(scheme.surface, GoldBase, if (isDark) 0.16f else 0.10f)
                     } else {
                         scheme.surface
                     },
                     borderColor = if (prefs.prayerAlarmEnabled) GoldBase else null,
-                    shadowElevation = 4.dp
+                    shadowElevation = 0.dp
                 ) {
                     Column(
                         modifier = Modifier

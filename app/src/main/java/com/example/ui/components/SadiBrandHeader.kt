@@ -31,7 +31,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -188,16 +187,27 @@ fun SadiHomeTopBar(
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.3f
     var showEditDialog by remember { mutableStateOf(false) }
 
-    Surface(
-        color = MaterialTheme.colorScheme.surface.copy(alpha = if (isDark) 0.72f else 0.78f),
-        tonalElevation = 0.dp,
-        modifier = modifier.fillMaxWidth()
+    val barShape = RoundedCornerShape(24.dp)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassSurface(
+                    shape = barShape,
+                    tintColor = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 4.dp,
+                    glassAlpha = if (isDark) 0.62f else 0.74f,
+                    cornerRadiusDp = 24.dp
+                )
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 3.dp),
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -205,7 +215,7 @@ fun SadiHomeTopBar(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .clickable { showEditDialog = true }
                         .padding(horizontal = 4.dp, vertical = 2.dp)
                         .testTag("top_left_profile_button"),
@@ -257,12 +267,12 @@ fun SadiHomeTopBar(
                 ) {
                     val toggleLabel = if (isDarkMode) strings.toggleToDayMode else strings.toggleToNightMode
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f),
-                        shadowElevation = 4.dp,
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.72f else 0.80f),
+                        shadowElevation = 2.dp,
                         border = androidx.compose.foundation.BorderStroke(
                             0.8.dp,
-                            if (isDark) Color.White.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.75f)
+                            if (isDark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.85f)
                         ),
                         modifier = Modifier.testTag("sadi_brand_badge")
                     ) {
@@ -271,7 +281,7 @@ fun SadiHomeTopBar(
                                 .background(
                                     Brush.verticalGradient(
                                         colors = listOf(
-                                            Color.White.copy(alpha = if (isDark) 0.08f else 0.32f),
+                                            Color.White.copy(alpha = if (isDark) 0.10f else 0.36f),
                                             Color.Transparent
                                         )
                                     )
@@ -283,7 +293,7 @@ fun SadiHomeTopBar(
                             Surface(
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
-                                shadowElevation = 3.dp,
+                                shadowElevation = 2.dp,
                                 modifier = Modifier
                                     .size(28.dp)
                                     .clip(CircleShape)
@@ -351,10 +361,6 @@ fun SadiHomeTopBar(
                     }
                 }
             }
-            HorizontalDivider(
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-            )
         }
     }
 

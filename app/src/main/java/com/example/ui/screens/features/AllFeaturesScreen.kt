@@ -2,6 +2,7 @@ package com.example.ui.screens.features
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,7 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.components.GlassCard
 import com.example.ui.components.SadiTopAppBar
 import com.example.ui.components.StylishIconBox
-import com.example.ui.components.bounceClick
+import com.example.ui.components.bounceOnPress
 import com.example.ui.components.glassSurface
 import com.example.ui.components.rememberEdgeLightSweepAngle
 import com.example.ui.i18n.LocalAppStrings
@@ -252,18 +253,24 @@ private fun FeatureGridTile(
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = scheme.background.luminance() < 0.3f
+    val interactionSource = androidx.compose.runtime.remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .glassSurface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(18.dp),
                 tintColor = lerp(scheme.surface, tile.accentColor, if (isDark) 0.15f else 0.07f),
                 shadowElevation = 0.dp,
                 borderWidth = 0.dp,
                 borderColor = Color.Transparent,
-                glassAlpha = if (isDark) 0.60f else 0.74f
+                glassAlpha = if (isDark) 0.56f else 0.72f,
+                cornerRadiusDp = 18.dp
             )
-            .bounceClick(scaleDown = 0.96f)
-            .clickable(onClick = onClick)
+            .bounceOnPress(interactionSource = interactionSource, scaleDown = 0.95f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple(),
+                onClick = onClick
+            )
             .testTag("feature_tile_${tile.id}")
     ) {
         Column(

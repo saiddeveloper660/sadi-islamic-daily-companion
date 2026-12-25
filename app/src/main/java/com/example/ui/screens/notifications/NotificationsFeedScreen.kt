@@ -46,8 +46,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -84,6 +87,13 @@ fun NotificationsFeedScreen(
     val sweepAngle = rememberEdgeLightSweepAngle()
     val prefs by mainViewModel.userPreferences.collectAsStateWithLifecycle()
     val cards = IslamicQuotesData.notificationQuoteCards
+    val quoteCardBlurMod = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Modifier.blur(2.5.dp, BlurredEdgeTreatment.Rectangle)
+        } else {
+            Modifier
+        }
+    }
 
     val prayerAlertPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -309,15 +319,18 @@ fun NotificationsFeedScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("notification_quote_card_${item.id}"),
-                    shape = RoundedCornerShape(20.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+                    shape = RoundedCornerShape(22.dp),
+                    border = BorderStroke(1.dp, GoldBase.copy(alpha = 0.42f)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Box(modifier = Modifier.fillMaxWidth()) {
                         Image(
                             painter = painterResource(id = bgDrawable),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.matchParentSize()
+                            modifier = Modifier
+                                .matchParentSize()
+                                .then(quoteCardBlurMod)
                         )
                         Box(
                             modifier = Modifier
@@ -325,8 +338,8 @@ fun NotificationsFeedScreen(
                                 .background(
                                     Brush.verticalGradient(
                                         colors = listOf(
-                                            Color(0xD9052B21),
-                                            Color(0xEB041E17)
+                                            Color(0xC8052B21),
+                                            Color(0xDC041E17)
                                         )
                                     )
                                 )

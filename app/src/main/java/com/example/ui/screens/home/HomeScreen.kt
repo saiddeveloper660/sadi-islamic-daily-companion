@@ -67,7 +67,6 @@ import com.example.ui.components.GoldenMarkBadge
 import com.example.ui.components.PrayerStatusChip
 import com.example.ui.components.SadiHomeTopBar
 import com.example.ui.components.StylishIconBox
-import com.example.ui.components.glassSurface
 import com.example.ui.components.rememberEdgeLightSweepAngle
 import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.GoldDark
@@ -134,7 +133,13 @@ fun HomeScreen(
     val dhikrSessionsCount by reportsViewModel.dhikrSessionsCount.collectAsStateWithLifecycle()
     val diaryEntriesCount by reportsViewModel.diaryEntriesCount.collectAsStateWithLifecycle()
 
-    val worshipRating = remember(dashboard, prefs, dhikrSessionsCount, diaryEntriesCount) {
+    val worshipRating = remember(
+        dashboard,
+        prefs.practiceTrackerDate,
+        prefs.completedPracticeIds,
+        dhikrSessionsCount,
+        diaryEntriesCount
+    ) {
         WorshipRatingCalculator.calculate(
             dashboard = dashboard,
             prefs = prefs,
@@ -327,7 +332,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("home_total_stats_card"),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(22.dp),
                     onClick = onNavigateToStatsDashboard
                 ) {
                     Column(
@@ -433,7 +438,7 @@ fun HomeScreen(
             item(key = "home_today_prayers") {
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp)
+                    shape = RoundedCornerShape(22.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
@@ -545,7 +550,7 @@ fun HomeScreen(
             item(key = "home_quick_tasbih") {
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp)
+                    shape = RoundedCornerShape(22.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
@@ -647,7 +652,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("home_diary_shortcut_card"),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(22.dp),
                     onClick = onNavigateToDiary
                 ) {
                     Row(
@@ -751,8 +756,8 @@ private fun HomeQuickChipTile(
     modifier: Modifier = Modifier
 ) {
     GlassCard(
-        shape = RoundedCornerShape(16.dp),
-        shadowElevation = 4.dp,
+        shape = RoundedCornerShape(18.dp),
+        shadowElevation = 0.dp,
         onClick = onClick,
         modifier = modifier.testTag(testTag)
     ) {

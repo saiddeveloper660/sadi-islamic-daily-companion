@@ -1,19 +1,15 @@
 package com.example.ui.components
 
+import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,6 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -77,8 +75,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Multi-layered ambient backdrop behind transparent Scaffolds so glassmorphic surfaces
- * reveal soft atmospheric depth across Light and Dark modes without GPU blur overhead.
+ * Multi-layered iOS-inspired atmospheric backdrop behind transparent Scaffolds.
+ * Uses a static GPU-blurred color mesh on Android 12+ (cached once in a RenderNode so
+ * LazyColumn scrolling stays silky-smooth at full frame rate) with a radial-gradient
+ * fallback on older devices.
  */
 @Composable
 fun SadiAmbientGlassBackdrop(
@@ -88,81 +88,97 @@ fun SadiAmbientGlassBackdrop(
     val scheme = MaterialTheme.colorScheme
     val isDark = scheme.background.luminance() < 0.3f
 
-    val topGlow = scheme.primary.copy(alpha = if (isDark) 0.24f else 0.18f)
-    val goldGlow = GoldBase.copy(alpha = if (isDark) 0.15f else 0.16f)
-    val accentGlow = scheme.secondary.copy(alpha = if (isDark) 0.18f else 0.14f)
-    val midGlow = lerp(scheme.primary, GoldBase, 0.42f).copy(alpha = if (isDark) 0.13f else 0.12f)
+    val topGlow = scheme.primary.copy(alpha = if (isDark) 0.30f else 0.22f)
+    val goldGlow = GoldBase.copy(alpha = if (isDark) 0.20f else 0.20f)
+    val accentGlow = scheme.secondary.copy(alpha = if (isDark) 0.24f else 0.18f)
+    val midGlow = lerp(scheme.primary, GoldBase, 0.42f).copy(alpha = if (isDark) 0.17f else 0.15f)
     val bgBrush = remember(scheme.background, scheme.primary, scheme.secondary, isDark) {
-        val baseBgTop = if (isDark) scheme.background else lerp(scheme.background, scheme.primary, 0.08f)
-        val baseBgMid = if (isDark) lerp(scheme.background, scheme.primary, 0.04f) else lerp(scheme.background, scheme.secondary, 0.06f)
-        val baseBgBottom = if (isDark) lerp(scheme.background, scheme.primary, 0.10f) else lerp(scheme.background, scheme.primary, 0.11f)
+        val baseBgTop = if (isDark) scheme.background else lerp(scheme.background, scheme.primary, 0.09f)
+        val baseBgMid = if (isDark) lerp(scheme.background, scheme.primary, 0.05f) else lerp(scheme.background, scheme.secondary, 0.07f)
+        val baseBgBottom = if (isDark) lerp(scheme.background, scheme.primary, 0.12f) else lerp(scheme.background, scheme.primary, 0.13f)
         Brush.verticalGradient(colors = listOf(baseBgTop, baseBgMid, baseBgBottom))
+    }
+
+    val staticBlurModifier = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Modifier.blur(26.dp, BlurredEdgeTreatment.Rectangle)
+        } else {
+            Modifier
+        }
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(bgBrush)
-            .drawWithCache {
-                val w = size.width.coerceAtLeast(1f)
-                val h = size.height.coerceAtLeast(1f)
-                val c1 = Offset(w * 0.22f, h * 0.12f)
-                val r1 = w * 0.85f
-                val b1 = Brush.radialGradient(colors = listOf(topGlow, Color.Transparent), center = c1, radius = r1)
-
-                val c2 = Offset(w * 0.84f, h * 0.40f)
-                val r2 = w * 0.72f
-                val b2 = Brush.radialGradient(colors = listOf(goldGlow, Color.Transparent), center = c2, radius = r2)
-
-                val c3 = Offset(w * 0.16f, h * 0.56f)
-                val r3 = w * 0.60f
-                val b3 = Brush.radialGradient(colors = listOf(midGlow, Color.Transparent), center = c3, radius = r3)
-
-                val c4 = Offset(w * 0.35f, h * 0.86f)
-                val r4 = w * 0.78f
-                val b4 = Brush.radialGradient(colors = listOf(accentGlow, Color.Transparent), center = c4, radius = r4)
-
-                onDrawBehind {
-                    drawCircle(brush = b1, radius = r1, center = c1)
-                    drawCircle(brush = b2, radius = r2, center = c2)
-                    drawCircle(brush = b3, radius = r3, center = c3)
-                    drawCircle(brush = b4, radius = r4, center = c4)
-                }
-            }
     ) {
+        // Static atmospheric color mesh layer (cached by RenderNode; zero scroll overhead)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(staticBlurModifier)
+                .drawWithCache {
+                    val w = size.width.coerceAtLeast(1f)
+                    val h = size.height.coerceAtLeast(1f)
+                    val c1 = Offset(w * 0.20f, h * 0.11f)
+                    val r1 = w * 0.78f
+                    val b1 = Brush.radialGradient(colors = listOf(topGlow, Color.Transparent), center = c1, radius = r1)
+
+                    val c2 = Offset(w * 0.85f, h * 0.36f)
+                    val r2 = w * 0.68f
+                    val b2 = Brush.radialGradient(colors = listOf(goldGlow, Color.Transparent), center = c2, radius = r2)
+
+                    val c3 = Offset(w * 0.15f, h * 0.58f)
+                    val r3 = w * 0.58f
+                    val b3 = Brush.radialGradient(colors = listOf(midGlow, Color.Transparent), center = c3, radius = r3)
+
+                    val c4 = Offset(w * 0.42f, h * 0.88f)
+                    val r4 = w * 0.76f
+                    val b4 = Brush.radialGradient(colors = listOf(accentGlow, Color.Transparent), center = c4, radius = r4)
+
+                    onDrawBehind {
+                        drawCircle(brush = b1, radius = r1, center = c1)
+                        drawCircle(brush = b2, radius = r2, center = c2)
+                        drawCircle(brush = b3, radius = r3, center = c3)
+                        drawCircle(brush = b4, radius = r4, center = c4)
+                    }
+                }
+        )
         content()
     }
 }
 
 /**
- * Applies a frosted translucent glassmorphic surface with soft colored elevation shadow,
- * subtle top-inner gloss reflection, and luminous directional edge highlight.
+ * Applies an iPhone-inspired translucent frosted glass surface with luminous top specular reflection,
+ * soft milky depth, and directional glass edge rim.
+ * Avoids heavy per-card RenderNode drop shadows inside scrolling lists to maintain 60/120fps smoothness.
  */
 fun Modifier.glassSurface(
-    shape: Shape = RoundedCornerShape(20.dp),
+    shape: Shape = RoundedCornerShape(22.dp),
     tintColor: Color? = null,
-    shadowElevation: Dp = 5.dp,
+    shadowElevation: Dp = 0.dp,
     borderWidth: Dp = 1.dp,
     glassAlpha: Float? = null,
-    borderColor: Color? = null
+    borderColor: Color? = null,
+    cornerRadiusDp: Dp = 22.dp
 ): Modifier = composed {
     val scheme = MaterialTheme.colorScheme
     val isDark = scheme.background.luminance() < 0.3f
     val base = tintColor ?: scheme.surface
-    val alphaTop = glassAlpha ?: if (isDark) 0.74f else 0.86f
-    val alphaBottom = (alphaTop - 0.14f).coerceAtLeast(0.46f)
+    val alphaTop = glassAlpha ?: if (isDark) 0.64f else 0.78f
+    val alphaBottom = (alphaTop - 0.14f).coerceAtLeast(0.42f)
 
     val fillBrush = remember(isDark, base, alphaTop, alphaBottom, scheme.primary) {
         Brush.linearGradient(
             colors = if (isDark) {
                 listOf(
-                    lerp(base, Color.White, 0.07f).copy(alpha = alphaTop),
+                    lerp(base, Color.White, 0.10f).copy(alpha = alphaTop),
                     base.copy(alpha = alphaBottom)
                 )
             } else {
                 listOf(
-                    lerp(base, Color.White, 0.48f).copy(alpha = alphaTop),
-                    lerp(base, scheme.primary, 0.04f).copy(alpha = alphaBottom)
+                    lerp(base, Color.White, 0.58f).copy(alpha = alphaTop),
+                    lerp(base, scheme.primary, 0.05f).copy(alpha = alphaBottom)
                 )
             }
         )
@@ -171,20 +187,20 @@ fun Modifier.glassSurface(
         when {
             borderColor == Color.Transparent -> null
             borderColor != null -> Brush.linearGradient(
-                colors = listOf(borderColor, borderColor.copy(alpha = 0.55f))
+                colors = listOf(borderColor.copy(alpha = 0.92f), borderColor.copy(alpha = 0.45f))
             )
             isDark -> Brush.linearGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.24f),
-                    scheme.primary.copy(alpha = 0.30f),
-                    Color.White.copy(alpha = 0.08f)
+                    Color.White.copy(alpha = 0.30f),
+                    scheme.primary.copy(alpha = 0.28f),
+                    Color.White.copy(alpha = 0.10f)
                 )
             )
             else -> Brush.linearGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.92f),
-                    scheme.primary.copy(alpha = 0.26f),
-                    scheme.outline.copy(alpha = 0.34f)
+                    Color.White.copy(alpha = 0.95f),
+                    scheme.primary.copy(alpha = 0.22f),
+                    scheme.outline.copy(alpha = 0.26f)
                 )
             )
         }
@@ -194,8 +210,8 @@ fun Modifier.glassSurface(
         this.shadow(
             elevation = shadowElevation,
             shape = shape,
-            ambientColor = scheme.primary.copy(alpha = if (isDark) 0.22f else 0.14f),
-            spotColor = scheme.primary.copy(alpha = if (isDark) 0.28f else 0.18f)
+            ambientColor = scheme.primary.copy(alpha = if (isDark) 0.20f else 0.12f),
+            spotColor = scheme.primary.copy(alpha = if (isDark) 0.24f else 0.16f)
         )
     } else {
         this
@@ -207,13 +223,13 @@ fun Modifier.glassSurface(
         .drawWithCache {
             val sheenBrush = Brush.verticalGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = if (isDark) 0.07f else 0.28f),
+                    Color.White.copy(alpha = if (isDark) 0.10f else 0.34f),
                     Color.Transparent
                 ),
                 startY = 0f,
-                endY = size.height * 0.28f
+                endY = size.height * 0.32f
             )
-            val radiusPx = 20.dp.toPx().coerceAtMost(size.minDimension / 2f)
+            val radiusPx = cornerRadiusDp.toPx().coerceAtMost(size.minDimension / 2f)
             val strokeWidthPx = borderWidth.toPx()
             onDrawWithContent {
                 drawContent()
@@ -230,15 +246,14 @@ fun Modifier.glassSurface(
 }
 
 /**
- * Drop-in glassmorphic container card with soft shadow, content-color propagation,
- * and optional tactile ripple click.
+ * Drop-in frosted glass container card with content-color propagation and scroll-safe bounce click.
  */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(20.dp),
+    shape: Shape = RoundedCornerShape(22.dp),
     tintColor: Color? = null,
-    shadowElevation: Dp = 5.dp,
+    shadowElevation: Dp = 0.dp,
     borderColor: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
@@ -250,10 +265,11 @@ fun GlassCard(
         scheme.onSurface
     }
     val clickableMod = if (onClick != null) {
+        val interactionSource = remember { MutableInteractionSource() }
         Modifier
-            .bounceClick(scaleDown = 0.985f)
+            .bounceOnPress(interactionSource = interactionSource, scaleDown = 0.985f)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = ripple(),
                 role = Role.Button,
                 onClick = onClick
@@ -280,14 +296,14 @@ fun GlassCard(
 
 /**
  * Visually striking 3D Glossy CTA Button with soft colored shadow, multi-stop gradient body,
- * upper glossy dome reflection, bright top specular rim, ripple & tactile spring bounce.
+ * upper glossy dome reflection, bright top specular rim, ripple & scroll-safe tactile spring bounce.
  */
 @Composable
 fun GlossyButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = RoundedCornerShape(14.dp),
+    shape: Shape = RoundedCornerShape(16.dp),
     containerColor: Color = MaterialTheme.colorScheme.primary,
     contentColor: Color = MaterialTheme.colorScheme.onPrimary,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
@@ -300,24 +316,25 @@ fun GlossyButton(
         val bottomColor = lerp(actualContainer, Color.Black, 0.18f)
         Brush.verticalGradient(colors = listOf(topColor, actualContainer, bottomColor))
     }
+    val interactionSource = remember { MutableInteractionSource() }
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
-            .then(if (enabled) Modifier.bounceClick(scaleDown = 0.95f) else Modifier)
+            .then(if (enabled) Modifier.bounceOnPress(interactionSource, scaleDown = 0.95f) else Modifier)
             .shadow(
-                elevation = if (enabled) 8.dp else 0.dp,
+                elevation = if (enabled) 6.dp else 0.dp,
                 shape = shape,
-                ambientColor = actualContainer.copy(alpha = 0.35f),
-                spotColor = actualContainer.copy(alpha = 0.48f)
+                ambientColor = actualContainer.copy(alpha = 0.30f),
+                spotColor = actualContainer.copy(alpha = 0.42f)
             )
             .clip(shape)
             .background(bodyBrush)
             .drawWithCache {
                 val domeBrush = Brush.verticalGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = if (enabled) 0.36f else 0.14f),
+                        Color.White.copy(alpha = if (enabled) 0.38f else 0.14f),
                         Color.White.copy(alpha = 0.04f)
                     ),
                     startY = 0f,
@@ -325,12 +342,12 @@ fun GlossyButton(
                 )
                 val rimBrush = Brush.verticalGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = if (enabled) 0.62f else 0.25f),
+                        Color.White.copy(alpha = if (enabled) 0.65f else 0.25f),
                         Color.Transparent
                     )
                 )
                 val domeSize = Size(size.width, size.height * 0.52f)
-                val cr = 14.dp.toPx().coerceAtMost(size.minDimension / 2f)
+                val cr = 16.dp.toPx().coerceAtMost(size.minDimension / 2f)
                 val strokeW = 1.dp.toPx()
                 onDrawWithContent {
                     drawContent()
@@ -344,7 +361,7 @@ fun GlossyButton(
             }
             .clickable(
                 enabled = enabled,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = ripple(color = Color.White),
                 role = Role.Button,
                 onClick = onClick
@@ -373,7 +390,7 @@ fun GlossyTonalButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = RoundedCornerShape(14.dp),
+    shape: Shape = RoundedCornerShape(16.dp),
     tintColor: Color = MaterialTheme.colorScheme.primaryContainer,
     contentColor: Color = MaterialTheme.colorScheme.primary,
     contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
@@ -383,28 +400,24 @@ fun GlossyTonalButton(
     val bodyBrush = remember(tintColor, isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                lerp(tintColor, Color.White, if (isDark) 0.08f else 0.38f).copy(alpha = 0.82f),
-                tintColor.copy(alpha = 0.65f)
+                lerp(tintColor, Color.White, if (isDark) 0.10f else 0.42f).copy(alpha = 0.78f),
+                tintColor.copy(alpha = 0.58f)
             )
         )
     }
+    val interactionSource = remember { MutableInteractionSource() }
+
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
-            .then(if (enabled) Modifier.bounceClick(scaleDown = 0.95f) else Modifier)
-            .shadow(
-                elevation = if (enabled) 4.dp else 0.dp,
-                shape = shape,
-                ambientColor = contentColor.copy(alpha = 0.16f),
-                spotColor = contentColor.copy(alpha = 0.20f)
-            )
+            .then(if (enabled) Modifier.bounceOnPress(interactionSource, scaleDown = 0.95f) else Modifier)
             .clip(shape)
             .background(bodyBrush)
             .drawWithCache {
                 val sheenBrush = Brush.verticalGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = if (isDark) 0.10f else 0.30f),
+                        Color.White.copy(alpha = if (isDark) 0.12f else 0.32f),
                         Color.Transparent
                     ),
                     startY = 0f,
@@ -412,12 +425,12 @@ fun GlossyTonalButton(
                 )
                 val rimBrush = Brush.linearGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = if (isDark) 0.28f else 0.80f),
-                        contentColor.copy(alpha = 0.35f)
+                        Color.White.copy(alpha = if (isDark) 0.32f else 0.85f),
+                        contentColor.copy(alpha = 0.32f)
                     )
                 )
                 val domeSize = Size(size.width, size.height * 0.45f)
-                val cr = 14.dp.toPx().coerceAtMost(size.minDimension / 2f)
+                val cr = 16.dp.toPx().coerceAtMost(size.minDimension / 2f)
                 val strokeW = 1.dp.toPx()
                 onDrawWithContent {
                     drawContent()
@@ -431,7 +444,7 @@ fun GlossyTonalButton(
             }
             .clickable(
                 enabled = enabled,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = ripple(color = contentColor),
                 role = Role.Button,
                 onClick = onClick
@@ -454,8 +467,8 @@ fun GlossyTonalButton(
 }
 
 /**
- * Elegant non-blocking launch animation overlay featuring the 3D glossy Sadi icon,
- * soft luminous radial aura, and smooth scale/fade entrance that auto-dismisses cleanly.
+ * Snappy non-blocking launch animation overlay featuring the 3D glossy Sadi icon
+ * and soft luminous radial aura that settles quickly for immediate responsiveness.
  */
 @Composable
 fun SadiLaunchSplashOverlay(
@@ -466,9 +479,9 @@ fun SadiLaunchSplashOverlay(
     val isDark = scheme.background.luminance() < 0.3f
 
     var visible by remember { mutableStateOf(true) }
-    val logoScale = remember { Animatable(0.70f) }
+    val logoScale = remember { Animatable(0.76f) }
     val logoAlpha = remember { Animatable(0f) }
-    val ringScale = remember { Animatable(0.65f) }
+    val ringScale = remember { Animatable(0.72f) }
 
     LaunchedEffect(Unit) {
         launch {
@@ -476,27 +489,27 @@ fun SadiLaunchSplashOverlay(
                 targetValue = 1f,
                 animationSpec = spring(
                     dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMediumLow
+                    stiffness = Spring.StiffnessMedium
                 )
             )
         }
         launch {
-            logoAlpha.animateTo(1f, animationSpec = tween(durationMillis = 220))
+            logoAlpha.animateTo(1f, animationSpec = tween(durationMillis = 150))
         }
         launch {
-            ringScale.animateTo(1.36f, animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing))
+            ringScale.animateTo(1.30f, animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing))
         }
-        delay(320L)
+        delay(190L)
         visible = false
     }
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(90)),
-        exit = fadeOut(tween(180)) + scaleOut(targetScale = 1.06f, animationSpec = tween(180)),
+        enter = fadeIn(tween(70)),
+        exit = fadeOut(tween(150)) + scaleOut(targetScale = 1.05f, animationSpec = tween(150)),
         modifier = modifier
     ) {
-        // Non-blocking overlay (no clickable/pointerInput) so user taps and UI tests are never obstructed
+        // Non-blocking overlay so user taps and UI tests are never obstructed
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -504,21 +517,20 @@ fun SadiLaunchSplashOverlay(
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
-                            scheme.primaryContainer.copy(alpha = if (isDark) 0.94f else 0.96f),
-                            scheme.background.copy(alpha = 0.98f)
+                            scheme.primaryContainer.copy(alpha = if (isDark) 0.90f else 0.92f),
+                            scheme.background.copy(alpha = 0.96f)
                         )
                     )
                 )
                 .testTag("sadi_launch_animation_overlay")
         ) {
-            // Expanding golden/emerald aura ring
             Box(
                 modifier = Modifier
-                    .size(164.dp)
+                    .size(156.dp)
                     .graphicsLayer {
                         scaleX = ringScale.value
                         scaleY = ringScale.value
-                        alpha = ((1.4f - ringScale.value) * 1.1f).coerceIn(0f, 0.45f)
+                        alpha = ((1.36f - ringScale.value) * 1.1f).coerceIn(0f, 0.42f)
                     }
                     .drawBehind {
                         drawCircle(
@@ -531,17 +543,16 @@ fun SadiLaunchSplashOverlay(
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.graphicsLayer {
                     scaleX = logoScale.value
                     scaleY = logoScale.value
                     alpha = logoAlpha.value
                 }
             ) {
-                // 3D Glossy Launcher Art Container with Soft Shadow
                 Box(
                     modifier = Modifier
-                        .size(104.dp)
+                        .size(100.dp)
                         .shadow(
                             elevation = 16.dp,
                             shape = RoundedCornerShape(28.dp),
@@ -551,7 +562,6 @@ fun SadiLaunchSplashOverlay(
                         .clip(RoundedCornerShape(28.dp))
                         .drawWithContent {
                             drawContent()
-                            // Glossy top dome highlight
                             drawRect(
                                 brush = Brush.verticalGradient(
                                     colors = listOf(
@@ -584,9 +594,9 @@ fun SadiLaunchSplashOverlay(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = scheme.surface.copy(alpha = 0.72f),
-                    tonalElevation = 2.dp
+                    tonalElevation = 0.dp
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,

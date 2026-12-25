@@ -1,5 +1,6 @@
 package com.example.ui.screens.home
 
+import android.os.Build
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -9,10 +10,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,8 +40,6 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +49,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,7 +58,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -70,16 +73,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.draw.shadow
 import com.example.data.content.IslamicQuotesData
 import com.example.data.local.PrayerType
 import com.example.data.repository.QadaSummary
 import com.example.ui.components.GlossyButton
-import com.example.ui.components.bounceClick
+import com.example.ui.components.bounceOnPress
 import com.example.ui.components.glassSurface
 import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.Emerald200
@@ -123,25 +126,34 @@ fun SlimQuranHadithBanner(
         }
     }
 
+    val bannerBlurMod = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Modifier.blur(2.5.dp, BlurredEdgeTreatment.Rectangle)
+        } else {
+            Modifier
+        }
+    }
+    val bannerInteraction = remember { MutableInteractionSource() }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 7.dp,
-                shape = RoundedCornerShape(18.dp),
-                ambientColor = Emerald700.copy(alpha = 0.25f),
-                spotColor = Emerald800.copy(alpha = 0.30f)
-            )
+            .bounceOnPress(interactionSource = bannerInteraction, scaleDown = 0.985f)
             .testTag("home_quote_banner"),
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+        shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.36f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(104.dp)
-                .clickable(onClick = onOpenNotificationsFeed)
+                .clickable(
+                    interactionSource = bannerInteraction,
+                    indication = ripple(),
+                    role = Role.Button,
+                    onClick = onOpenNotificationsFeed
+                )
         ) {
             HorizontalPager(
                 state = pagerState,
@@ -161,7 +173,9 @@ fun SlimQuranHadithBanner(
                         painter = painterResource(id = drawableRes),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(bannerBlurMod)
                     )
                     Box(
                         modifier = Modifier
@@ -169,9 +183,9 @@ fun SlimQuranHadithBanner(
                             .background(
                                 Brush.horizontalGradient(
                                     colors = listOf(
-                                        Color(0xE6062C22),
-                                        Color(0xBF0B4333),
-                                        Color(0x99062C22)
+                                        Color(0xCC062C22),
+                                        Color(0xA60B4333),
+                                        Color(0x88062C22)
                                     )
                                 )
                             )
@@ -271,17 +285,24 @@ fun HomeSolarAndTripleCalendarHeaderCard(
     isAutoLocation: Boolean = false
 ) {
     val strings = LocalAppStrings.current
+    val cardInteraction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .bounceOnPress(interactionSource = cardInteraction, scaleDown = 0.985f)
             .glassSurface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(22.dp),
                 tintColor = MaterialTheme.colorScheme.primaryContainer,
-                shadowElevation = 6.dp,
-                glassAlpha = 0.86f
+                shadowElevation = 0.dp,
+                glassAlpha = 0.78f,
+                cornerRadiusDp = 22.dp
             )
-            .bounceClick(scaleDown = 0.985f)
-            .clickable(onClick = onOpenPrayerTimes)
+            .clickable(
+                interactionSource = cardInteraction,
+                indication = ripple(),
+                role = Role.Button,
+                onClick = onOpenPrayerTimes
+            )
             .testTag("home_triple_calendar_card")
     ) {
         Column(
@@ -565,20 +586,20 @@ fun SolarPositionArc(
         if (!isDaytime) moonProgress.coerceIn(0f, 1f) else 0.06f
     } else 0f
 
-    val animatedSunProgress by animateFloatAsState(
+    val animatedSunProgressState = animateFloatAsState(
         targetValue = targetSun,
         animationSpec = tween(durationMillis = 1250, easing = FastOutSlowInEasing),
         label = "sun_arc_entrance"
     )
-    val animatedMoonProgress by animateFloatAsState(
+    val animatedMoonProgressState = animateFloatAsState(
         targetValue = targetMoon,
         animationSpec = tween(durationMillis = 1350, easing = FastOutSlowInEasing),
         label = "moon_arc_entrance"
     )
 
-    // Continuous living motion: pulsing celestial aura, rotating sun rays, twinkling stars
+    // Continuous living motion read strictly inside draw phase (zero recompositions per frame)
     val infiniteTransition = rememberInfiniteTransition(label = "celestial_live_motion")
-    val haloPulse by infiniteTransition.animateFloat(
+    val haloPulseState = infiniteTransition.animateFloat(
         initialValue = 0.85f,
         targetValue = 1.25f,
         animationSpec = infiniteRepeatable(
@@ -587,7 +608,7 @@ fun SolarPositionArc(
         ),
         label = "halo_pulse"
     )
-    val sunRayRotationDeg by infiniteTransition.animateFloat(
+    val sunRayRotationState = infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
@@ -596,7 +617,7 @@ fun SolarPositionArc(
         ),
         label = "sun_ray_rotation"
     )
-    val starTwinkle by infiniteTransition.animateFloat(
+    val starTwinkleState = infiniteTransition.animateFloat(
         initialValue = 0.25f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -614,164 +635,187 @@ fun SolarPositionArc(
                 .fillMaxWidth()
                 .height(arcContainerHeight)
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val padX = 22.dp.toPx()
-                val horizonY = size.height - 9.dp.toPx()
-                val arcWidth = (size.width - padX * 2f).coerceAtLeast(40f)
-                val radius = arcWidth / 2f
-                val arcHeight = (horizonY - 10.dp.toPx()).coerceAtLeast(20f)
-                val topLeft = Offset(padX, horizonY - arcHeight)
-                val ovalSize = Size(arcWidth, arcHeight * 2f)
+            Spacer(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawWithCache {
+                        val padX = 22.dp.toPx()
+                        val horizonY = size.height - 9.dp.toPx()
+                        val arcWidth = (size.width - padX * 2f).coerceAtLeast(40f)
+                        val radius = arcWidth / 2f
+                        val arcHeight = (horizonY - 10.dp.toPx()).coerceAtLeast(20f)
+                        val topLeft = Offset(padX, horizonY - arcHeight)
+                        val ovalSize = Size(arcWidth, arcHeight * 2f)
 
-                // Subtle sky dome fill
-                drawArc(
-                    brush = Brush.verticalGradient(
-                        colors = if (isDaytime) {
-                            listOf(GoldBase.copy(alpha = 0.14f), Color.Transparent)
-                        } else {
-                            listOf(nightAccentColor.copy(alpha = 0.14f), Color.Transparent)
-                        },
-                        startY = horizonY - arcHeight,
-                        endY = horizonY
-                    ),
-                    startAngle = 180f,
-                    sweepAngle = 180f,
-                    useCenter = true,
-                    topLeft = topLeft,
-                    size = ovalSize
-                )
-
-                // Horizon baseline
-                drawLine(
-                    color = arcTrackColor,
-                    start = Offset(padX - 6.dp.toPx(), horizonY),
-                    end = Offset(size.width - padX + 6.dp.toPx(), horizonY),
-                    strokeWidth = 1.2.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 5f))
-                )
-
-                // Full celestial arch track
-                drawArc(
-                    color = arcTrackColor,
-                    startAngle = 180f,
-                    sweepAngle = 180f,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = ovalSize,
-                    style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
-                )
-
-                // Twinkling stars in night sky
-                if (!isDaytime) {
-                    val starCoords = listOf(
-                        Triple(0.24f, 0.34f, 1.0f),
-                        Triple(0.50f, 0.18f, 0.7f),
-                        Triple(0.76f, 0.36f, 0.9f)
-                    )
-                    starCoords.forEachIndexed { idx, (xf, yf, phaseScale) ->
-                        val alpha = if (idx % 2 == 0) starTwinkle else (1.25f - starTwinkle).coerceIn(0.2f, 1f)
-                        drawCircle(
-                            color = Color(0xFFBAE6FD).copy(alpha = alpha * phaseScale),
-                            radius = 1.6.dp.toPx(),
-                            center = Offset(size.width * xf, horizonY - arcHeight * (1f - yf))
+                        val skyDomeBrush = Brush.verticalGradient(
+                            colors = if (isDaytime) {
+                                listOf(GoldBase.copy(alpha = 0.14f), Color.Transparent)
+                            } else {
+                                listOf(nightAccentColor.copy(alpha = 0.14f), Color.Transparent)
+                            },
+                            startY = horizonY - arcHeight,
+                            endY = horizonY
                         )
+                        val horizonDashEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 5f))
+                        val horizonStrokeWidth = 1.2.dp.toPx()
+                        val horizonStart = Offset(padX - 6.dp.toPx(), horizonY)
+                        val horizonEnd = Offset(size.width - padX + 6.dp.toPx(), horizonY)
+                        val trackStroke = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                        val activeStroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                        val starRadius = 1.6.dp.toPx()
+                        val starOffset0 = Offset(size.width * 0.24f, horizonY - arcHeight * 0.66f)
+                        val starOffset1 = Offset(size.width * 0.50f, horizonY - arcHeight * 0.82f)
+                        val starOffset2 = Offset(size.width * 0.76f, horizonY - arcHeight * 0.64f)
+                        val sunRestOffset = Offset(size.width - padX - 4.dp.toPx(), horizonY - 1.dp.toPx())
+                        val moonPath = Path()
+                        val restMoonPath = Path()
+                        val rayInner = 7.2.dp.toPx()
+                        val rayOuter = 9.6.dp.toPx()
+                        val rayStrokeWidth = 1.4.dp.toPx()
+                        val haloBaseRadius = 11.dp.toPx()
+                        val sunRadius = 5.6.dp.toPx()
+                        val sunHighlightRadius = 2.8.dp.toPx()
+                        val sunHighlightOffset = 1.dp.toPx()
+                        val activeMoonRadius = 6.2.dp.toPx()
+                        val restMoonRadius = 4.2.dp.toPx()
+                        val sunRestRadius = 4.dp.toPx()
+                        val moonRestX = padX + 4.dp.toPx()
+                        val moonRestDy = 2.dp.toPx()
+
+                        onDrawBehind {
+                            val animatedSunProgress = animatedSunProgressState.value
+                            val animatedMoonProgress = animatedMoonProgressState.value
+                            val haloPulse = haloPulseState.value
+                            val sunRayRotationDeg = sunRayRotationState.value
+                            val starTwinkle = starTwinkleState.value
+
+                            // Subtle sky dome fill
+                            drawArc(
+                                brush = skyDomeBrush,
+                                startAngle = 180f,
+                                sweepAngle = 180f,
+                                useCenter = true,
+                                topLeft = topLeft,
+                                size = ovalSize
+                            )
+
+                            // Horizon baseline
+                            drawLine(
+                                color = arcTrackColor,
+                                start = horizonStart,
+                                end = horizonEnd,
+                                strokeWidth = horizonStrokeWidth,
+                                pathEffect = horizonDashEffect
+                            )
+
+                            // Full celestial arch track
+                            drawArc(
+                                color = arcTrackColor,
+                                startAngle = 180f,
+                                sweepAngle = 180f,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = ovalSize,
+                                style = trackStroke
+                            )
+
+                            // Twinkling stars in night sky (zero allocations)
+                            if (!isDaytime) {
+                                val altAlpha = (1.25f - starTwinkle).coerceIn(0.2f, 1f)
+                                drawCircle(
+                                    color = Color(0xFFBAE6FD).copy(alpha = starTwinkle),
+                                    radius = starRadius,
+                                    center = starOffset0
+                                )
+                                drawCircle(
+                                    color = Color(0xFFBAE6FD).copy(alpha = altAlpha * 0.7f),
+                                    radius = starRadius,
+                                    center = starOffset1
+                                )
+                                drawCircle(
+                                    color = Color(0xFFBAE6FD).copy(alpha = starTwinkle * 0.9f),
+                                    radius = starRadius,
+                                    center = starOffset2
+                                )
+                            }
+
+                            // Active celestial sweep along arch
+                            val activeProgress = if (isDaytime) animatedSunProgress else animatedMoonProgress
+                            drawArc(
+                                color = if (isDaytime) arcActiveColor else nightAccentColor.copy(alpha = 0.78f),
+                                startAngle = 180f,
+                                sweepAngle = 180f * activeProgress.coerceIn(0f, 1f),
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = ovalSize,
+                                style = activeStroke
+                            )
+
+                            if (isDaytime) {
+                                val moonRest = Offset(
+                                    x = moonRestX,
+                                    y = horizonY - moonRestDy * animatedMoonProgress
+                                )
+                                buildCrescentMoonPath(restMoonPath, moonRest, restMoonRadius)
+                                drawPath(path = restMoonPath, color = primaryColor.copy(alpha = 0.45f))
+
+                                val clamped = animatedSunProgress.coerceIn(0f, 1f)
+                                val angleRad = PI * (1.0 - clamped.toDouble())
+                                val sunCenter = Offset(
+                                    x = padX + radius + (radius * cos(angleRad)).toFloat(),
+                                    y = horizonY - (arcHeight * sin(angleRad)).toFloat()
+                                )
+                                drawCircle(
+                                    color = Color(0xFFF59E0B).copy(alpha = 0.22f),
+                                    radius = haloBaseRadius * haloPulse,
+                                    center = sunCenter
+                                )
+                                for (i in 0 until 8) {
+                                    val rad = Math.toRadians((sunRayRotationDeg + i * 45f).toDouble())
+                                    val cosA = cos(rad).toFloat()
+                                    val sinA = sin(rad).toFloat()
+                                    drawLine(
+                                        color = Color(0xFFF59E0B).copy(alpha = 0.85f),
+                                        start = Offset(sunCenter.x + rayInner * cosA, sunCenter.y + rayInner * sinA),
+                                        end = Offset(sunCenter.x + rayOuter * cosA, sunCenter.y + rayOuter * sinA),
+                                        strokeWidth = rayStrokeWidth,
+                                        cap = StrokeCap.Round
+                                    )
+                                }
+                                drawCircle(
+                                    color = Color(0xFFF59E0B),
+                                    radius = sunRadius,
+                                    center = sunCenter
+                                )
+                                drawCircle(
+                                    color = Color(0xFFFEF08A),
+                                    radius = sunHighlightRadius,
+                                    center = Offset(sunCenter.x - sunHighlightOffset, sunCenter.y - sunHighlightOffset)
+                                )
+                            } else {
+                                drawCircle(
+                                    color = GoldBase.copy(alpha = 0.35f),
+                                    radius = sunRestRadius,
+                                    center = sunRestOffset
+                                )
+
+                                val clamped = animatedMoonProgress.coerceIn(0f, 1f)
+                                val angleRad = PI * (1.0 - clamped.toDouble())
+                                val moonCenter = Offset(
+                                    x = padX + radius + (radius * cos(angleRad)).toFloat(),
+                                    y = horizonY - (arcHeight * sin(angleRad)).toFloat()
+                                )
+                                drawCircle(
+                                    color = nightAccentColor.copy(alpha = 0.24f),
+                                    radius = haloBaseRadius * haloPulse,
+                                    center = moonCenter
+                                )
+                                buildCrescentMoonPath(moonPath, moonCenter, activeMoonRadius)
+                                drawPath(path = moonPath, color = Color(0xFFFDE68A))
+                            }
+                        }
                     }
-                }
-
-                // Active celestial sweep along arch
-                val activeProgress = if (isDaytime) animatedSunProgress else animatedMoonProgress
-                drawArc(
-                    color = if (isDaytime) arcActiveColor else nightAccentColor.copy(alpha = 0.78f),
-                    startAngle = 180f,
-                    sweepAngle = 180f * activeProgress.coerceIn(0f, 1f),
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = ovalSize,
-                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-                )
-
-                // Helper lambda for point along arch
-                fun pointOnArc(progress: Float): Offset {
-                    val clamped = progress.coerceIn(0f, 1f)
-                    val angleRad = PI * (1.0 - clamped.toDouble())
-                    val x = padX + radius + (radius * cos(angleRad)).toFloat()
-                    val y = horizonY - (arcHeight * sin(angleRad)).toFloat()
-                    return Offset(x, y)
-                }
-
-                if (isDaytime) {
-                    // Subtle resting crescent Moon near horizon start (smoothly animated)
-                    val moonRest = Offset(
-                        x = padX + 4.dp.toPx() + (1f - animatedMoonProgress.coerceIn(0f, 1f)) * 0f,
-                        y = horizonY - 2.dp.toPx() * animatedMoonProgress
-                    )
-                    drawCrescentMoon(
-                        center = moonRest,
-                        radius = 4.2.dp.toPx(),
-                        color = primaryColor.copy(alpha = 0.45f)
-                    )
-
-                    // Active Sun with pulsing halo + rotating rays
-                    val sunCenter = pointOnArc(animatedSunProgress)
-                    drawCircle(
-                        color = Color(0xFFF59E0B).copy(alpha = 0.22f),
-                        radius = 11.dp.toPx() * haloPulse,
-                        center = sunCenter
-                    )
-                    val rayInner = 7.2.dp.toPx()
-                    val rayOuter = 9.6.dp.toPx()
-                    for (i in 0 until 8) {
-                        val rad = Math.toRadians((sunRayRotationDeg + i * 45f).toDouble())
-                        drawLine(
-                            color = Color(0xFFF59E0B).copy(alpha = 0.85f),
-                            start = Offset(
-                                sunCenter.x + (rayInner * cos(rad)).toFloat(),
-                                sunCenter.y + (rayInner * sin(rad)).toFloat()
-                            ),
-                            end = Offset(
-                                sunCenter.x + (rayOuter * cos(rad)).toFloat(),
-                                sunCenter.y + (rayOuter * sin(rad)).toFloat()
-                            ),
-                            strokeWidth = 1.4.dp.toPx(),
-                            cap = StrokeCap.Round
-                        )
-                    }
-                    drawCircle(
-                        color = Color(0xFFF59E0B),
-                        radius = 5.6.dp.toPx(),
-                        center = sunCenter
-                    )
-                    drawCircle(
-                        color = Color(0xFFFEF08A),
-                        radius = 2.8.dp.toPx(),
-                        center = Offset(sunCenter.x - 1.dp.toPx(), sunCenter.y - 1.dp.toPx())
-                    )
-                } else {
-                    // Dimmed resting Sun at sunset edge
-                    val sunRest = Offset(
-                        x = size.width - padX - 4.dp.toPx(),
-                        y = horizonY - 1.dp.toPx()
-                    )
-                    drawCircle(
-                        color = GoldBase.copy(alpha = 0.35f),
-                        radius = 4.dp.toPx(),
-                        center = sunRest
-                    )
-
-                    // Active Moon sweeping smoothly along night arch with pulsing glow
-                    val moonCenter = pointOnArc(animatedMoonProgress)
-                    drawCircle(
-                        color = nightAccentColor.copy(alpha = 0.24f),
-                        radius = 11.dp.toPx() * haloPulse,
-                        center = moonCenter
-                    )
-                    drawCrescentMoon(
-                        center = moonCenter,
-                        radius = 6.2.dp.toPx(),
-                        color = Color(0xFFFDE68A)
-                    )
-                }
-            }
+            )
         }
 
         val strings = LocalAppStrings.current
@@ -803,32 +847,29 @@ fun SolarPositionArc(
 }
 
 /**
- * Draws a razor-sharp geometric crescent moon using two cubic arcs (no background cutout needed).
+ * Populates a reusable geometric crescent moon Path in-place with zero per-frame allocation.
  */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCrescentMoon(
+private fun buildCrescentMoonPath(
+    path: Path,
     center: Offset,
-    radius: Float,
-    color: Color
+    radius: Float
 ) {
-    val path = Path().apply {
-        val top = Offset(center.x + radius * 0.18f, center.y - radius)
-        val bottom = Offset(center.x + radius * 0.18f, center.y + radius)
-        moveTo(top.x, top.y)
-        // Outer left-curving crescent arc
-        cubicTo(
-            center.x - radius * 1.05f, center.y - radius * 0.72f,
-            center.x - radius * 1.05f, center.y + radius * 0.72f,
-            bottom.x, bottom.y
-        )
-        // Inner concave return arc
-        cubicTo(
-            center.x - radius * 0.25f, center.y + radius * 0.45f,
-            center.x - radius * 0.25f, center.y - radius * 0.45f,
-            top.x, top.y
-        )
-        close()
-    }
-    drawPath(path = path, color = color)
+    path.reset()
+    val topX = center.x + radius * 0.18f
+    val topY = center.y - radius
+    val bottomY = center.y + radius
+    path.moveTo(topX, topY)
+    path.cubicTo(
+        center.x - radius * 1.05f, center.y - radius * 0.72f,
+        center.x - radius * 1.05f, center.y + radius * 0.72f,
+        topX, bottomY
+    )
+    path.cubicTo(
+        center.x - radius * 0.25f, center.y + radius * 0.45f,
+        center.x - radius * 0.25f, center.y - radius * 0.45f,
+        topX, topY
+    )
+    path.close()
 }
 
 @Composable
@@ -840,31 +881,46 @@ fun ProminentQadaHeroCard(
 ) {
     val strings = LocalAppStrings.current
     val hasOutstanding = qadaSummary.totalOutstanding > 0
-    val cardGradient = if (hasOutstanding) {
-        Brush.linearGradient(colors = listOf(Emerald800, Emerald700, Emerald900))
-    } else {
-        Brush.linearGradient(colors = listOf(Emerald700, Emerald600, Emerald800))
+    val cardGradient = remember(hasOutstanding) {
+        if (hasOutstanding) {
+            Brush.linearGradient(
+                colors = listOf(
+                    Emerald800.copy(alpha = 0.88f),
+                    Emerald700.copy(alpha = 0.84f),
+                    Emerald900.copy(alpha = 0.90f)
+                )
+            )
+        } else {
+            Brush.linearGradient(
+                colors = listOf(
+                    Emerald700.copy(alpha = 0.86f),
+                    Emerald600.copy(alpha = 0.82f),
+                    Emerald800.copy(alpha = 0.88f)
+                )
+            )
+        }
     }
     val borderColor = if (hasOutstanding) {
-        GoldBase.copy(alpha = 0.65f)
+        GoldBase.copy(alpha = 0.72f)
     } else {
-        Emerald400.copy(alpha = 0.5f)
+        Emerald400.copy(alpha = 0.58f)
     }
+    val qadaInteraction = remember { MutableInteractionSource() }
 
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 8.dp,
-                shape = RoundedCornerShape(20.dp),
-                ambientColor = Emerald700.copy(alpha = 0.28f),
-                spotColor = Emerald900.copy(alpha = 0.35f)
+            .bounceOnPress(interactionSource = qadaInteraction, scaleDown = 0.985f)
+            .clickable(
+                interactionSource = qadaInteraction,
+                indication = ripple(color = Color.White),
+                role = Role.Button,
+                onClick = onOpenQadaLedger
             )
-            .clickable(onClick = onOpenQadaLedger)
             .testTag("home_qada_prominent_card"),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Emerald800),
-        border = BorderStroke(1.5.dp, borderColor),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Emerald800.copy(alpha = 0.78f)),
+        border = BorderStroke(1.2.dp, borderColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
@@ -1000,19 +1056,27 @@ fun BecomeCompanionBannerCard(
     modifier: Modifier = Modifier,
     testTag: String = "home_companion_banner_card"
 ) {
+    val bannerBlurMod = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Modifier.blur(2.5.dp, BlurredEdgeTreatment.Rectangle)
+        } else {
+            Modifier
+        }
+    }
+    val companionInteraction = remember { MutableInteractionSource() }
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 8.dp,
-                shape = RoundedCornerShape(20.dp),
-                ambientColor = Emerald700.copy(alpha = 0.25f),
-                spotColor = Emerald900.copy(alpha = 0.34f)
+            .bounceOnPress(interactionSource = companionInteraction, scaleDown = 0.985f)
+            .clickable(
+                interactionSource = companionInteraction,
+                indication = ripple(color = Color.White),
+                role = Role.Button,
+                onClick = onNavigateToDeveloperGift
             )
-            .clickable(onClick = onNavigateToDeveloperGift)
             .testTag(testTag),
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, GoldBase.copy(alpha = 0.42f)),
+        shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(1.dp, GoldBase.copy(alpha = 0.50f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -1020,7 +1084,9 @@ fun BecomeCompanionBannerCard(
                 painter = painterResource(id = R.drawable.img_companion_banner),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize()
+                modifier = Modifier
+                    .matchParentSize()
+                    .then(bannerBlurMod)
             )
             Box(
                 modifier = Modifier
@@ -1028,8 +1094,8 @@ fun BecomeCompanionBannerCard(
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                Color(0xCC063729),
-                                Color(0xE6042219)
+                                Color(0xB8063729),
+                                Color(0xD6042219)
                             )
                         )
                     )

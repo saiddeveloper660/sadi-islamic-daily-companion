@@ -1,11 +1,13 @@
 package com.example.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -13,10 +15,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
@@ -37,76 +36,80 @@ fun SadiBottomNav(
     val strings = LocalAppStrings.current
     val scheme = MaterialTheme.colorScheme
     val isDark = scheme.background.luminance() < 0.3f
+    val dockShape = RoundedCornerShape(28.dp)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        scheme.surface.copy(alpha = if (isDark) 0.72f else 0.82f),
-                        scheme.surface.copy(alpha = if (isDark) 0.88f else 0.94f)
-                    )
-                )
-            )
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
-        HorizontalDivider(
-            thickness = 0.8.dp,
-            color = if (isDark) Color.White.copy(alpha = 0.10f) else scheme.outline.copy(alpha = 0.24f),
-            modifier = Modifier.align(Alignment.TopCenter)
-        )
-        NavigationBar(
-            modifier = Modifier.fillMaxWidth(),
-            windowInsets = WindowInsets.navigationBars,
-            containerColor = Color.Transparent,
-            tonalElevation = 0.dp
-        ) {
-            BottomNavItems.forEach { screen ->
-                val selected = currentRoute == screen.route
-                val isMiddleFeatures = screen == Screen.AllFeatures
-                val label = when (screen) {
-                    Screen.Home -> strings.navHome
-                    Screen.Prayers -> strings.navPrayers
-                    Screen.AllFeatures -> strings.navAllFeatures
-                    Screen.History -> strings.navHistory
-                    Screen.Profile -> strings.navProfile
-                    else -> screen.title
-                }
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = {
-                        if (currentRoute != screen.route) {
-                            onNavigateToRoute(screen.route)
-                        }
-                    },
-                    icon = {
-                        Icon(
-                            imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
-                            contentDescription = label
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = label,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                        )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = scheme.primary,
-                        selectedTextColor = scheme.primary,
-                        indicatorColor = if (isMiddleFeatures) {
-                            Color.Transparent
-                        } else {
-                            scheme.primary.copy(alpha = if (isDark) 0.22f else 0.14f)
-                        },
-                        unselectedIconColor = if (isMiddleFeatures) scheme.primary else scheme.onSurfaceVariant,
-                        unselectedTextColor = if (isMiddleFeatures) scheme.primary.copy(alpha = 0.9f) else scheme.onSurfaceVariant
-                    ),
-                    modifier = Modifier.testTag("nav_item_${screen.route}")
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassSurface(
+                    shape = dockShape,
+                    tintColor = scheme.surface,
+                    shadowElevation = 6.dp,
+                    glassAlpha = if (isDark) 0.66f else 0.78f,
+                    cornerRadiusDp = 28.dp
                 )
+        ) {
+            NavigationBar(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(66.dp),
+                windowInsets = WindowInsets(0.dp),
+                containerColor = Color.Transparent,
+                tonalElevation = 0.dp
+            ) {
+                BottomNavItems.forEach { screen ->
+                    val selected = currentRoute == screen.route
+                    val isMiddleFeatures = screen == Screen.AllFeatures
+                    val label = when (screen) {
+                        Screen.Home -> strings.navHome
+                        Screen.Prayers -> strings.navPrayers
+                        Screen.AllFeatures -> strings.navAllFeatures
+                        Screen.History -> strings.navHistory
+                        Screen.Profile -> strings.navProfile
+                        else -> screen.title
+                    }
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = {
+                            if (currentRoute != screen.route) {
+                                onNavigateToRoute(screen.route)
+                            }
+                        },
+                        icon = {
+                            Icon(
+                                imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
+                                contentDescription = label
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = label,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            )
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = scheme.primary,
+                            selectedTextColor = scheme.primary,
+                            indicatorColor = if (isMiddleFeatures) {
+                                Color.Transparent
+                            } else {
+                                scheme.primary.copy(alpha = if (isDark) 0.24f else 0.14f)
+                            },
+                            unselectedIconColor = if (isMiddleFeatures) scheme.primary else scheme.onSurfaceVariant,
+                            unselectedTextColor = if (isMiddleFeatures) scheme.primary.copy(alpha = 0.9f) else scheme.onSurfaceVariant
+                        ),
+                        modifier = Modifier.testTag("nav_item_${screen.route}")
+                    )
+                }
             }
         }
     }
